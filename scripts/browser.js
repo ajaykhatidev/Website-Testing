@@ -197,6 +197,27 @@ function attachPageMonitors(page, { ignoredNetworkPatterns = [], baseOrigin = ''
     });
   };
 
+  const TELEMETRY_POST_PATTERNS = [
+    'google-analytics.com',
+    'googletagmanager.com',
+    'googleadservices.com',
+    'doubleclick.net',
+    'google.com/ccm/',
+    'google.com/rmkt/',
+    'google.com/pagead/',
+    'maps.googleapis.com',
+    'places.googleapis.com',
+    'facebook.com/tr',
+    'connect.facebook.net',
+    'clarity.ms',
+    'hotjar.com',
+  ];
+
+  const isTelemetryUrl = (url) => {
+    if (!url) return false;
+    return TELEMETRY_POST_PATTERNS.some((p) => url.includes(p));
+  };
+
   const onResponse = (response) => {
     const status = response.status();
     const url = response.url();
@@ -207,7 +228,8 @@ function attachPageMonitors(page, { ignoredNetworkPatterns = [], baseOrigin = ''
       status < 300 &&
       ['POST', 'PUT'].includes(request.method()) &&
       ['xhr', 'fetch', 'document'].includes(request.resourceType()) &&
-      !isIgnoredUrl(url)
+      !isIgnoredUrl(url) &&
+      !isTelemetryUrl(url)
     ) {
       apiPostSuccesses.push({
         url,

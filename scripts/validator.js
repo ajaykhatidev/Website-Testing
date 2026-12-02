@@ -558,6 +558,12 @@ async function validateSubmission(page, formConfig, ctx) {
     await page.waitForTimeout(250).catch(() => {});
   }
 
+  // Allow any chained post-submit API calls (e.g., CRM webhook after EmailJS) to settle before closing the tab
+  if (outcome && outcome.validationStatus !== STATUS.BLOCKED) {
+    await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
+    await page.waitForTimeout(400).catch(() => {});
+  }
+
   // Evaluate timeout / fallback when no explicit success condition resolved inside loop
   const finalSnap = monitors.getSnapshot();
   const { consoleErrors, networkErrors } = summarizeMonitorErrors(finalSnap);
