@@ -793,9 +793,19 @@ async function main() {
     async (task, browser, workerId) => {
       log(`[Worker ${workerId}] Testing ${task.website.name} -> ${task.form.name}`);
       const res = await executeWithRetry(task, browser, runtimeConfig, log);
-      const reasonSuffix = res.failureReason ? ` | Reason: ${res.failureReason}` : '';
+      let detailSuffix = '';
+      if (res.failureReason) {
+        detailSuffix = ` | Reason: ${res.failureReason}`;
+      } else if (res.warnings && res.warnings.length > 0) {
+        const netDetails = (res.networkErrors || [])
+          .slice(0, 3)
+          .map((n) => `${n.method || ''} ${n.url} (${n.error})`.trim());
+        const consoleDetails = (res.consoleErrors || []).slice(0, 2);
+        const parts = [...res.warnings, ...netDetails, ...consoleDetails];
+        detailSuffix = ` | Warnings: ${parts.join(' ; ')}`;
+      }
       log(
-        `[Worker ${workerId}] [${res.validationStatus}] ${res.websiteName} -> ${res.formName} (${res.executionDurationMs}ms)${reasonSuffix}`
+        `[Worker ${workerId}] [${res.validationStatus}] ${res.websiteName} -> ${res.formName} (${res.executionDurationMs}ms)${detailSuffix}`
       );
       return res;
     }
@@ -810,7 +820,7 @@ async function main() {
     logLines,
   });
 
-  printSummary(reportInfo.summary, reportInfo);
+  printSummary(reportInfo.summary, reportInfo, results);
 
   if (reportInfo.summary.failed > 0) {
     process.exitCode = 1;

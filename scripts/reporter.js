@@ -281,6 +281,46 @@ function renderHtmlReport(reportData, reportsDir) {
 }
 
 /**
+ * Build detailed multi-line diagnostic lines for every non-PASS result (FAIL, WARNING, BLOCKED).
+ * @param {Array<object>} results
+ * @returns {string[]}
+ */
+function buildIssueBreakdownLines(results = []) {
+  const issues = results.filter((r) => r.validationStatus !== 'PASS');
+  if (issues.length === 0) return [];
+
+  const lines = ['', '================ DETAILED ISSUES BREAKDOWN ================'];
+  for (const r of issues) {
+    lines.push(`[${r.validationStatus}] ${r.websiteName} -> ${r.formName}`);
+    lines.push(`  URL:               ${r.url}`);
+    lines.push(`  Tested At:         ${r.testExecutionDate}`);
+    lines.push(`  Submission Status: ${r.submissionStatus}`);
+    lines.push(`  Page Load / Total: ${formatDuration(r.pageLoadingTimeMs)} / ${formatDuration(r.executionDurationMs)}`);
+    if (r.failureReason) {
+      lines.push(`  Failure Reason:    ${r.failureReason}`);
+    }
+    if (r.warnings && r.warnings.length > 0) {
+      lines.push(`  Warnings:          ${r.warnings.join(' | ')}`);
+    }
+    if (r.consoleErrors && r.consoleErrors.length > 0) {
+      lines.push(`  Console Errors:    ${r.consoleErrors.join(' | ')}`);
+    }
+    if (r.networkErrors && r.networkErrors.length > 0) {
+      const netText = r.networkErrors
+        .map((n) => `${n.method || ''} ${n.url} -> ${n.error}`.trim())
+        .join(' ; ');
+      lines.push(`  Network Errors:    ${netText}`);
+    }
+    if (r.screenshotPath) {
+      lines.push(`  Screenshot:        ${r.screenshotPath}`);
+    }
+    lines.push('');
+  }
+  lines.push('===========================================================');
+  return lines;
+}
+
+/**
  * Write JSON and HTML reports (both timestamped and latest-report.*) plus an execution log.
  * @param {object} options
  * @param {Array<object>} options.results
@@ -318,6 +358,8 @@ function generateReports({ results, totalDurationMs, reportsDir, logsDir, logLin
   fs.writeFileSync(htmlPath, htmlContent, 'utf8');
   fs.writeFileSync(latestHtmlPath, htmlContent, 'utf8');
 
+  const issueLines = buildIssueBreakdownLines(results);
+
   const summaryLines = [
     '================ TEST EXECUTION SUMMARY ================',
     `Total Websites: ${summary.totalWebsites}`,
@@ -330,7 +372,7 @@ function generateReports({ results, totalDurationMs, reportsDir, logsDir, logLin
     '======================================================',
   ];
 
-  fs.writeFileSync(logPath, [...logLines, '', ...summaryLines].join('\n') + '\n', 'utf8');
+  fs.writeFileSync(logPath, [...logLines, ...issueLines, '', ...summaryLines].join('\n') + '\n', 'utf8');
 
   return {
     jsonPath,
@@ -343,11 +385,17 @@ function generateReports({ results, totalDurationMs, reportsDir, logsDir, logLin
 }
 
 /**
- * Print the final test execution summary to stdout.
+ * Print the final test execution summary (plus full issue breakdown) to stdout.
  * @param {object} summary
  * @param {object} paths
+ * @param {Array<object>} [results=[]]
  */
-function printSummary(summary, paths) {
+function printSummary(summary, paths, results = []) {
+  const issueLines = buildIssueBreakdownLines(results);
+  if (issueLines.length > 0) {
+    console.log(issueLines.join('\n'));
+  }
+
   console.log('\n================ TEST EXECUTION SUMMARY ================');
   console.log(`Total Websites: ${summary.totalWebsites}`);
   console.log(`Total Forms: ${summary.totalForms}`);
