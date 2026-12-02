@@ -349,55 +349,7 @@ async function validateSubmission(page, formConfig, ctx) {
       }
     }
 
-    // 4. Check HTML5 invalid fields inside target form triggered on submit click
-    const invalidPostSubmit = await page
-      .evaluate(({ formSelector, formIndex, isPopup }) => {
-        let scope = document;
-        if (formSelector) {
-          scope = document.querySelector(formSelector) || document;
-        } else if (typeof formIndex === 'number') {
-          scope = document.querySelectorAll('form')[formIndex] || document;
-        } else if (isPopup) {
-          scope = document.querySelector('div.fixed.inset-0, [role="dialog"], [class*="modal"]') || document;
-        } else {
-          const forms = Array.from(document.querySelectorAll('form'));
-          const visibleForm = forms.find((f) => {
-            if (f.closest('div.fixed.inset-0, [role="dialog"]')) return false;
-            const rect = f.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0;
-          });
-          scope = visibleForm || document;
-        }
-        const invalids = Array.from(scope.querySelectorAll('input:invalid, textarea:invalid, select:invalid'));
-        return invalids
-          .filter((el) => {
-            if (!isPopup && el.closest('div.fixed.inset-0, [role="dialog"]')) return false;
-            const rect = el.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0;
-          })
-          .map((el) => ({
-            name: el.getAttribute('name') || el.getAttribute('id') || el.tagName.toLowerCase(),
-            message: el.validationMessage || 'Invalid value',
-          }));
-      }, {
-        formSelector: formConfig.formSelector || null,
-        formIndex: typeof formConfig.formIndex === 'number' ? formConfig.formIndex : null,
-        isPopup: formConfig.type === 'popup',
-      })
-      .catch(() => []);
-
-    if (invalidPostSubmit.length > 0) {
-      const details = invalidPostSubmit.map((f) => `${f.name}: ${f.message}`).join('; ');
-      outcome = {
-        validationStatus: STATUS.FAIL,
-        submissionStatus: SUBMISSION_STATUS.NOT_SUBMITTED,
-        failureReason: `Input validation failed after submit: ${details}`,
-        transient: false,
-      };
-      break;
-    }
-
-    // 5. Check explicit success selector
+    // 4. Check explicit success selector
     if (successTargets.length > 0) {
       const { locator: okLoc } = await resolveFirstMatchingLocator(page, successTargets, { visibleOnly: true });
       if (okLoc) {
@@ -411,7 +363,7 @@ async function validateSubmission(page, formConfig, ctx) {
       }
     }
 
-    // 6. Check success text
+    // 5. Check success text
     if (successTexts.length > 0) {
       const bodyText = await page.evaluate(() => document.body?.innerText || '').catch(() => '');
       const matchedText = successTexts.find((txt) => bodyText.toLowerCase().includes(String(txt).toLowerCase()));
@@ -426,7 +378,7 @@ async function validateSubmission(page, formConfig, ctx) {
       }
     }
 
-    // 7. Check redirect / URL change
+    // 6. Check redirect / URL change
     const currentUrl = page.url();
     if (expectedRedirect) {
       const regex = new RegExp(expectedRedirect, 'i');
@@ -449,7 +401,7 @@ async function validateSubmission(page, formConfig, ctx) {
       break;
     }
 
-    // 8. Check for same-origin 5xx server error during submission
+    // 7. Check for same-origin 5xx server error during submission
     const serverError = postSubmitHttpErrors.find(
       (e) => e.status >= 500 && (e.sameOrigin || e.isNavigation || e.resourceType === 'xhr' || e.resourceType === 'fetch')
     );
@@ -463,9 +415,9 @@ async function validateSubmission(page, formConfig, ctx) {
       break;
     }
 
-    // 9. In auto-detect mode, check common confirmation toasts, new thank-you text, or 2xx POST API responses
+    // 8. In auto-detect mode, check common confirmation toasts, new thank-you text, or 2xx POST API responses
+    const autoPostCount = (snap.apiPostSuccesses || []).length;
     if (isAutoDetect) {
-      const autoPostCount = (snap.apiPostSuccesses || []).length;
       const commonSuccessSelectors = [
         '.Toastify__toast--success',
         '.swal2-success',
@@ -545,6 +497,57 @@ async function validateSubmission(page, formConfig, ctx) {
           validationStatus: STATUS.FAIL,
           submissionStatus: SUBMISSION_STATUS.FAILED,
           failureReason: `Validation/submission error displayed: "${newErrorText}"`,
+          transient: false,
+        };
+        break;
+      }
+    }
+
+    // 9. Check HTML5 invalid fields inside target form ONLY when submission did NOT trigger a 2xx POST
+    if (autoPostCount <= preSubmitPostCount) {
+      const invalidPostSubmit = await page
+        .evaluate(({ formSelector, formIndex, isPopup }) => {
+          let scope = document;
+          if (formSelector) {
+            scope = document.querySelector(formSelector) || document;
+          } else if (typeof formIndex === 'number') {
+            scope = document.querySelectorAll('form')[formIndex] || document;
+          } else if (isPopup) {
+            scope = document.querySelector('div.fixed.inset-0, [role="dialog"], [class*="modal"]') || document;
+          } else {
+            const forms = Array.from(document.querySelectorAll('form'));
+            const visibleForm = forms.find((f) => {
+              if (f.closest('footer, div.fixed.inset-0, [role="dialog"]')) return false;
+              const rect = f.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0;
+            });
+            scope = visibleForm || document;
+          }
+          const invalids = Array.from(scope.querySelectorAll('input:invalid, textarea:invalid, select:invalid'));
+          return invalids
+            .filter((el) => {
+              if (el.closest('footer')) return false;
+              if (!isPopup && el.closest('div.fixed.inset-0, [role="dialog"]')) return false;
+              const rect = el.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0;
+            })
+            .map((el) => ({
+              name: el.getAttribute('name') || el.getAttribute('id') || el.tagName.toLowerCase(),
+              message: el.validationMessage || 'Invalid value',
+            }));
+        }, {
+          formSelector: formConfig.formSelector || null,
+          formIndex: typeof formConfig.formIndex === 'number' ? formConfig.formIndex : null,
+          isPopup: formConfig.type === 'popup',
+        })
+        .catch(() => []);
+
+      if (invalidPostSubmit.length > 0) {
+        const details = invalidPostSubmit.map((f) => `${f.name}: ${f.message}`).join('; ');
+        outcome = {
+          validationStatus: STATUS.FAIL,
+          submissionStatus: SUBMISSION_STATUS.NOT_SUBMITTED,
+          failureReason: `Input validation failed after submit: ${details}`,
           transient: false,
         };
         break;

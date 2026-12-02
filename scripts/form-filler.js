@@ -69,7 +69,7 @@ function generateTestData(website, form, envDefaults = {}) {
   const namePrefix = envDefaults.namePrefix || process.env.TEST_NAME_PREFIX || 'QA Automated Test';
   const emailPrefix = sanitizeSlug(envDefaults.emailPrefix || process.env.TEST_EMAIL_PREFIX || 'qatest');
   const emailDomain = envDefaults.emailDomain || process.env.TEST_EMAIL_DOMAIN || 'example.com';
-  const phonePrefix = envDefaults.phonePrefix || process.env.TEST_PHONE_PREFIX || '+155501';
+  const phonePrefix = envDefaults.phonePrefix || process.env.TEST_PHONE_PREFIX || '987650';
   const companyDefault = envDefaults.company || process.env.TEST_COMPANY || 'QA Verification Corp';
   const messagePrefix =
     envDefaults.messagePrefix ||
