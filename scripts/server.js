@@ -148,3 +148,12 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Runner server listening on port ${PORT}`);
 });
+
+const shutdown = (signal) => {
+  console.log(`Received ${signal}, shutting down runner server gracefully.`);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
