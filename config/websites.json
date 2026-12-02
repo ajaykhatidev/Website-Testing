@@ -1,0 +1,158 @@
+{
+  "websites": [
+    {
+      "id": "anugrah-homes",
+      "name": "Anugrah Homes",
+      "baseUrl": "https://www.anugrahhomes.com",
+      "enabled": true,
+      "forms": [
+        {
+          "id": "popup-form",
+          "name": "Popup Form",
+          "url": "https://www.anugrahhomes.com/",
+          "type": "popup"
+        },
+        {
+          "id": "contact-us",
+          "name": "Contact Us",
+          "url": "https://www.anugrahhomes.com/contact-us"
+        },
+        {
+          "id": "site-visit",
+          "name": "Site Visit",
+          "url": "https://www.anugrahhomes.com/site-visit"
+        }
+      ]
+    },
+    {
+      "id": "maxpine-group",
+      "name": "Maxpine Group",
+      "baseUrl": "https://www.maxpinegroup.in",
+      "enabled": true,
+      "forms": [
+        {
+          "id": "popup-form",
+          "name": "Popup Form",
+          "url": "https://www.maxpinegroup.in/",
+          "type": "popup"
+        },
+        {
+          "id": "contact-us",
+          "name": "Contact Us",
+          "url": "https://www.maxpinegroup.in/contact-us"
+        },
+        {
+          "id": "site-visit",
+          "name": "Site Visit",
+          "url": "https://www.maxpinegroup.in/book-site-visit"
+        }
+      ]
+    },
+    {
+      "id": "skyline-aero-homes",
+      "name": "Skyline Aero Homes",
+      "baseUrl": "https://www.skylineaerohomes.com",
+      "enabled": true,
+      "forms": [
+        {
+          "id": "popup-form",
+          "name": "Popup Form",
+          "url": "https://www.skylineaerohomes.com/",
+          "type": "popup"
+        },
+        {
+          "id": "contact-us",
+          "name": "Contact Us",
+          "url": "https://www.skylineaerohomes.com/contact-us"
+        },
+        {
+          "id": "site-visit",
+          "name": "Site Visit",
+          "url": "https://www.skylineaerohomes.com/site-visit"
+        }
+      ]
+    },
+    {
+      "id": "brij-vrinda-farms",
+      "name": "Brij Vrinda Farms",
+      "baseUrl": "https://www.brijvrindafarms.com",
+      "enabled": true,
+      "forms": [
+        {
+          "id": "popup-form",
+          "name": "Popup Form",
+          "url": "https://www.brijvrindafarms.com/",
+          "type": "popup"
+        },
+        {
+          "id": "contact-us",
+          "name": "Contact Us",
+          "url": "https://www.brijvrindafarms.com/contact-us"
+        },
+        {
+          "id": "book-a-site-visit",
+          "name": "Book a Site Visit",
+          "url": "https://www.brijvrindafarms.com/site-visit"
+        }
+      ]
+    },
+    {
+      "id": "the-club-farm",
+      "name": "The Club Farm",
+      "baseUrl": "https://theclubfarm.com",
+      "enabled": true,
+      "forms": [
+        {
+          "id": "popup-form",
+          "name": "Popup Form",
+          "url": "https://theclubfarm.com/",
+          "type": "popup"
+        },
+        {
+          "id": "contact-us",
+          "name": "Contact Us",
+          "url": "https://theclubfarm.com/contact-us"
+        },
+        {
+          "id": "book-site-visit",
+          "name": "Book Site Visit",
+          "url": "https://theclubfarm.com/site-visit-request"
+        }
+      ]
+    },
+    {
+      "id": "maxpine-technology",
+      "name": "Maxpine Technology",
+      "baseUrl": "https://maxpinetechnology.com",
+      "enabled": false,
+      "testData": {
+        "phone": "987650{{digits}}"
+      },
+      "forms": [
+        {
+          "id": "contact",
+          "name": "Contact Form",
+          "path": "/contact",
+          "fields": {
+            "name": "input[name='name']",
+            "email": "input[name='email']",
+            "phone": "input[name='phone']",
+            "message": "textarea[name='message']"
+          },
+          "submitLocator": {
+            "by": "role",
+            "role": "button",
+            "name": "Send Message"
+          },
+          "successTexts": [
+            "thank",
+            "success",
+            "submitted",
+            "received",
+            "sent"
+          ]
+        }
+      ]
+    }
+  ]
+}

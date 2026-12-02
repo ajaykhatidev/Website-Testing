@@ -1,0 +1,150 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+const dotenv = require('dotenv');
+
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
+
+const PORT = Number(process.env.PORT) || 3000;
+const RUN_TOKEN = process.env.RUN_TOKEN || '';
+
+let state = {
+  isRunning: false,
+  lastStartedAt: null,
+  lastFinishedAt: null,
+  lastExitCode: null,
+  lastError: null,
+};
+
+function isAuthorized(req, urlObj) {
+  if (!RUN_TOKEN) return true;
+  const queryToken = urlObj.searchParams.get('token') || '';
+  const authHeader = req.headers.authorization || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  return queryToken === RUN_TOKEN || bearerToken === RUN_TOKEN;
+}
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(payload, null, 2));
+}
+
+function startTestRun(websiteId) {
+  if (state.isRunning) {
+    return { started: false, message: 'A test run is already in progress.' };
+  }
+
+  const args = [path.join(__dirname, 'test.js')];
+  if (websiteId) {
+    args.push('--website', websiteId);
+  }
+
+  state.isRunning = true;
+  state.lastStartedAt = new Date().toISOString();
+  state.lastError = null;
+
+  const child = spawn(process.execPath, args, {
+    cwd: PROJECT_ROOT,
+    env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  child.stdout.on('data', (chunk) => process.stdout.write(chunk));
+  child.stderr.on('data', (chunk) => process.stderr.write(chunk));
+
+  child.on('error', (err) => {
+    state.isRunning = false;
+    state.lastFinishedAt = new Date().toISOString();
+    state.lastExitCode = 1;
+    state.lastError = err.message;
+  });
+
+  child.on('close', (code) => {
+    state.isRunning = false;
+    state.lastFinishedAt = new Date().toISOString();
+    state.lastExitCode = code;
+  });
+
+  return { started: true, startedAt: state.lastStartedAt };
+}
+
+const server = http.createServer((req, res) => {
+  const urlObj = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  const pathname = urlObj.pathname;
+
+  if (pathname === '/health') {
+    return sendJson(res, 200, { ok: true, ...state });
+  }
+
+  if (pathname === '/') {
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Website Form Testing Runner</title></head>
+<body style="font-family:sans-serif;max-width:700px;margin:40px auto;padding:0 16px;line-height:1.6;">
+  <h2>Website Form Testing Automation</h2>
+  <p>Status: <strong>${state.isRunning ? 'Running...' : 'Idle'}</strong></p>
+  <p>Last Started: ${state.lastStartedAt || 'Never'}</p>
+  <p>Last Finished: ${state.lastFinishedAt || 'Never'}</p>
+  <p>Last Exit Code: ${state.lastExitCode ?? 'N/A'}</p>
+  <ul>
+    <li><a href="/report">View Latest HTML Report</a></li>
+    <li><a href="/report.json">View Latest JSON Report</a></li>
+    <li><a href="/health">Health / Status JSON</a></li>
+  </ul>
+  <p>Trigger endpoint: <code>/run${RUN_TOKEN ? '?token=YOUR_RUN_TOKEN' : ''}</code></p>
+</body>
+</html>`;
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(html);
+  }
+
+  if (pathname === '/run') {
+    if (!isAuthorized(req, urlObj)) {
+      return sendJson(res, 401, { error: 'Unauthorized: invalid or missing RUN_TOKEN.' });
+    }
+    const websiteId = urlObj.searchParams.get('website') || null;
+    const result = startTestRun(websiteId);
+    return sendJson(res, result.started ? 202 : 409, result);
+  }
+
+  if (pathname === '/report') {
+    const htmlPath = path.join(PROJECT_ROOT, 'reports', 'latest-report.html');
+    if (!fs.existsSync(htmlPath)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('No report generated yet. Trigger /run first.');
+    }
+    let html = fs.readFileSync(htmlPath, 'utf8');
+    // Rewrite relative ../screenshots/ links for browser viewing via /screenshots/
+    html = html.replace(/\.\.\/screenshots\//g, '/screenshots/');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(html);
+  }
+
+  if (pathname === '/report.json') {
+    const jsonPath = path.join(PROJECT_ROOT, 'reports', 'latest-report.json');
+    if (!fs.existsSync(jsonPath)) {
+      return sendJson(res, 404, { error: 'No JSON report generated yet. Trigger /run first.' });
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(fs.readFileSync(jsonPath, 'utf8'));
+  }
+
+  if (pathname.startsWith('/screenshots/')) {
+    const safeName = path.basename(pathname);
+    const imgPath = path.join(PROJECT_ROOT, 'screenshots', safeName);
+    if (!fs.existsSync(imgPath)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      return res.end('Screenshot not found');
+    }
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    return res.end(fs.readFileSync(imgPath));
+  }
+
+  return sendJson(res, 404, { error: 'Not Found' });
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Runner server listening on port ${PORT}`);
+});

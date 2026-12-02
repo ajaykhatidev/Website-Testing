@@ -1,0 +1,27 @@
+{
+  "name": "website-testing-automation",
+  "version": "1.0.0",
+  "description": "Lightweight Playwright-based multi-website automated form testing tool",
+  "main": "scripts/test.js",
+  "scripts": {
+    "start": "node scripts/server.js",
+    "test": "node scripts/test.js",
+    "test:all": "node scripts/test.js",
+    "test:watch": "node scripts/test.js --watch",
+    "test:url": "node scripts/test.js --url",
+    "test:website": "node scripts/test.js --website",
+    "test:headed": "node scripts/test.js --headed",
+    "test:headless": "node scripts/test.js --headless"
+  },
+  "keywords": [
+    "playwright",
+    "qa",
+    "automation",
+    "form-testing"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "playwright": "^1.50.0"
+  }
+}
