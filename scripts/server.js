@@ -9,6 +9,26 @@ dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
 
 const PORT = Number(process.env.PORT) || 3000;
 const RUN_TOKEN = process.env.RUN_TOKEN || '';
+const DAILY_RUN_IST = process.env.DAILY_RUN_IST || '09:00';
+
+let lastScheduledDateIst = null;
+
+function getIstDateAndTime() {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const parts = Object.fromEntries(formatter.formatToParts(new Date()).map((p) => [p.type, p.value]));
+  return {
+    dateStr: `${parts.year}-${parts.month}-${parts.day}`,
+    timeStr: `${parts.hour}:${parts.minute}`,
+  };
+}
 
 let state = {
   isRunning: false,
@@ -147,10 +167,27 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Runner server listening on port ${PORT}`);
+  if (DAILY_RUN_IST) {
+    console.log(`Daily IST auto-scheduler active for ${DAILY_RUN_IST} (requires server awake or cron-job.org /run trigger)`);
+  }
 });
+
+let scheduleTimer = null;
+if (DAILY_RUN_IST && /^\d{2}:\d{2}$/.test(DAILY_RUN_IST)) {
+  scheduleTimer = setInterval(() => {
+    const { dateStr, timeStr } = getIstDateAndTime();
+    if (timeStr === DAILY_RUN_IST && lastScheduledDateIst !== dateStr && !state.isRunning) {
+      lastScheduledDateIst = dateStr;
+      console.log(`[Scheduler] Triggering daily ${DAILY_RUN_IST} IST form test run (${dateStr})`);
+      startTestRun(null);
+    }
+  }, 30000);
+  scheduleTimer.unref();
+}
 
 const shutdown = (signal) => {
   console.log(`Received ${signal}, shutting down runner server gracefully.`);
+  if (scheduleTimer) clearInterval(scheduleTimer);
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 5000).unref();
 };
