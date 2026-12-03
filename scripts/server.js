@@ -9,7 +9,7 @@ dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
 
 const PORT = Number(process.env.PORT) || 3000;
 const RUN_TOKEN = process.env.RUN_TOKEN || '';
-const DAILY_RUN_IST = process.env.DAILY_RUN_IST || '09:00';
+const DAILY_RUN_IST = process.env.DAILY_RUN_IST || '11:30';
 
 let lastScheduledDateIst = null;
 

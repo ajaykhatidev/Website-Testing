@@ -2,8 +2,8 @@ name: Automated Website Form Testing
 
 on:
   schedule:
-    # Off-peak minute (09:07 AM IST / 03:37 UTC) to avoid GitHub's :00/:30 queue delays
-    - cron: '37 3 * * *'
+    # Runs daily at 11:30 AM IST (06:00 UTC)
+    - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
       website:
