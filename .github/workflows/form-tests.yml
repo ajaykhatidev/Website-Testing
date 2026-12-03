@@ -2,8 +2,8 @@ name: Automated Website Form Testing
 
 on:
   schedule:
-    # Runs daily at 12:15 PM IST (06:45 UTC)
-    - cron: '45 6 * * *'
+    # Runs daily at 09:00 AM IST (03:30 UTC)
+    - cron: '30 3 * * *'
   workflow_dispatch:
     inputs:
       website:

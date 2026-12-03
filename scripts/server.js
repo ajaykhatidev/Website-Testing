@@ -9,7 +9,7 @@ dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
 
 const PORT = Number(process.env.PORT) || 3000;
 const RUN_TOKEN = process.env.RUN_TOKEN || '';
-const DAILY_RUN_IST = process.env.DAILY_RUN_IST || '12:15';
+const DAILY_RUN_IST = process.env.DAILY_RUN_IST || '09:00';
 const SELF_PING_URL = (process.env.SELF_PING_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
 const SELF_PING_INTERVAL_MS = Number(process.env.SELF_PING_INTERVAL_MS) || 10 * 60 * 1000;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
