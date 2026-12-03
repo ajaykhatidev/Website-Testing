@@ -10,6 +10,8 @@ dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
 const PORT = Number(process.env.PORT) || 3000;
 const RUN_TOKEN = process.env.RUN_TOKEN || '';
 const DAILY_RUN_IST = process.env.DAILY_RUN_IST || '11:30';
+const SELF_PING_URL = (process.env.SELF_PING_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+const SELF_PING_INTERVAL_MS = Number(process.env.SELF_PING_INTERVAL_MS) || 10 * 60 * 1000;
 
 let lastScheduledDateIst = null;
 
@@ -170,6 +172,9 @@ server.listen(PORT, '0.0.0.0', () => {
   if (DAILY_RUN_IST) {
     console.log(`Daily IST auto-scheduler active for ${DAILY_RUN_IST} (requires server awake or cron-job.org /run trigger)`);
   }
+  if (SELF_PING_URL) {
+    console.log(`Self-ping active every ${Math.round(SELF_PING_INTERVAL_MS / 60000)} min -> ${SELF_PING_URL}/health`);
+  }
 });
 
 let scheduleTimer = null;
@@ -185,9 +190,25 @@ if (DAILY_RUN_IST && /^\d{2}:\d{2}$/.test(DAILY_RUN_IST)) {
   scheduleTimer.unref();
 }
 
+let selfPingTimer = null;
+if (SELF_PING_URL) {
+  selfPingTimer = setInterval(async () => {
+    try {
+      const res = await fetch(`${SELF_PING_URL}/health`, {
+        signal: AbortSignal.timeout(10000),
+      });
+      console.log(`[Self-Ping] ${SELF_PING_URL}/health -> HTTP ${res.status}`);
+    } catch (err) {
+      console.warn(`[Self-Ping] Failed: ${err.message}`);
+    }
+  }, SELF_PING_INTERVAL_MS);
+  selfPingTimer.unref();
+}
+
 const shutdown = (signal) => {
   console.log(`Received ${signal}, shutting down runner server gracefully.`);
   if (scheduleTimer) clearInterval(scheduleTimer);
+  if (selfPingTimer) clearInterval(selfPingTimer);
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 5000).unref();
 };
