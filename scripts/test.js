@@ -816,6 +816,7 @@ async function main() {
     results,
     totalDurationMs,
     reportsDir: path.join(PROJECT_ROOT, 'reports'),
+    screenshotsDir: runtimeConfig.screenshotsDir,
     logsDir: path.join(PROJECT_ROOT, 'logs'),
     logLines,
   });

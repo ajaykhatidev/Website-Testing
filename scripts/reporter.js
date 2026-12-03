@@ -321,18 +321,57 @@ function buildIssueBreakdownLines(results = []) {
 }
 
 /**
+ * Delete timestamped report, screenshot, and log files older than `maxAgeHours` (default 24h),
+ * while keeping `latest-report.json` and `latest-report.html`.
+ */
+function cleanupOldArtifacts({ reportsDir, screenshotsDir, logsDir, maxAgeHours = 24 }) {
+  const maxAgeMs = Math.max(1, maxAgeHours) * 60 * 60 * 1000;
+  const cutoff = Date.now() - maxAgeMs;
+  let removed = 0;
+
+  const targets = [
+    { dir: reportsDir, skip: new Set(['latest-report.json', 'latest-report.html']), pattern: /^report-.*\.(json|html)$/i },
+    { dir: screenshotsDir, skip: new Set(), pattern: /\.png$/i },
+    { dir: logsDir, skip: new Set(), pattern: /\.log$/i },
+  ];
+
+  for (const { dir, skip, pattern } of targets) {
+    if (!dir || !fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir)) {
+      if (skip.has(file) || !pattern.test(file)) continue;
+      const fullPath = path.join(dir, file);
+      try {
+        const stat = fs.statSync(fullPath);
+        if (stat.isFile() && stat.mtimeMs < cutoff) {
+          fs.unlinkSync(fullPath);
+          removed += 1;
+        }
+      } catch {
+        // Ignore individual file errors
+      }
+    }
+  }
+
+  return removed;
+}
+
+/**
  * Write JSON and HTML reports (both timestamped and latest-report.*) plus an execution log.
  * @param {object} options
  * @param {Array<object>} options.results
  * @param {number} options.totalDurationMs
  * @param {string} options.reportsDir
+ * @param {string} [options.screenshotsDir]
  * @param {string} options.logsDir
  * @param {string[]} options.logLines
  * @returns {{ jsonPath: string, htmlPath: string, latestJsonPath: string, latestHtmlPath: string, logPath: string, summary: object }}
  */
-function generateReports({ results, totalDurationMs, reportsDir, logsDir, logLines = [] }) {
+function generateReports({ results, totalDurationMs, reportsDir, screenshotsDir, logsDir, logLines = [] }) {
   fs.mkdirSync(reportsDir, { recursive: true });
   fs.mkdirSync(logsDir, { recursive: true });
+
+  const retentionHours = Number(process.env.ARTIFACT_RETENTION_HOURS) || 24;
+  cleanupOldArtifacts({ reportsDir, screenshotsDir, logsDir, maxAgeHours: retentionHours });
 
   const now = new Date();
   const fileStamp = now.toISOString().replace(/[:.]/g, '-');
@@ -415,6 +454,7 @@ function printSummary(summary, paths, results = []) {
 
 module.exports = {
   buildSummary,
+  cleanupOldArtifacts,
   generateReports,
   printSummary,
   formatDuration,
