@@ -13,6 +13,9 @@ async function launchBrowser({ headless = true, slowMo = 0 } = {}) {
     args: [
       '--disable-dev-shm-usage',
       '--no-sandbox',
+      '--disable-gpu',
+      '--disable-extensions',
+      '--disable-background-networking',
     ],
   });
 }
@@ -36,6 +39,15 @@ async function createIsolatedPage(browser, { pageTimeoutMs = 30000, actionTimeou
   const page = await context.newPage();
   page.setDefaultNavigationTimeout(pageTimeoutMs);
   page.setDefaultTimeout(actionTimeoutMs);
+
+  if (process.env.BLOCK_MEDIA === 'true') {
+    await page.route('**/*', (route) => {
+      if (route.request().resourceType() === 'media') {
+        return route.abort();
+      }
+      return route.continue();
+    });
+  }
 
   return { context, page };
 }
@@ -323,8 +335,11 @@ async function runWithBrowserPool(tasks, { maxConcurrency = 2, headless = true, 
   process.once('SIGINT', onSignal);
   process.once('SIGTERM', onSignal);
 
+  const maxTasksPerBrowser = Number(process.env.MAX_TASKS_PER_BROWSER) || 0;
+
   async function runWorker(workerId) {
     let browser;
+    let tasksOnBrowser = 0;
     try {
       browser = await launchBrowser({ headless, slowMo });
       activeBrowsers.add(browser);
@@ -333,7 +348,16 @@ async function runWithBrowserPool(tasks, { maxConcurrency = 2, headless = true, 
         const currentIndex = nextIndex++;
         if (currentIndex >= tasks.length) break;
 
+        if (maxTasksPerBrowser > 0 && tasksOnBrowser >= maxTasksPerBrowser) {
+          activeBrowsers.delete(browser);
+          await browser.close().catch(() => {});
+          browser = await launchBrowser({ headless, slowMo });
+          activeBrowsers.add(browser);
+          tasksOnBrowser = 0;
+        }
+
         results[currentIndex] = await workerFn(tasks[currentIndex], browser, workerId);
+        tasksOnBrowser += 1;
       }
     } finally {
       if (browser) {

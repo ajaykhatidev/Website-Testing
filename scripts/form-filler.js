@@ -857,11 +857,11 @@ async function submitForm(page, formConfig, { actionTimeoutMs = 10000 } = {}) {
   await submitLoc.scrollIntoViewIfNeeded().catch(() => {});
 
   try {
-    await submitLoc.click({ timeout: 2500 });
+    await submitLoc.click({ timeout: Math.min(actionTimeoutMs, 8000) });
   } catch (clickErr) {
     if (/intercepts pointer events/i.test(clickErr.message || '')) {
       await dismissBlockingPopup(page, formConfig);
-      await submitLoc.click({ timeout: Math.min(actionTimeoutMs, 5000) });
+      await submitLoc.click({ timeout: Math.min(actionTimeoutMs, 8000) });
     } else {
       throw clickErr;
     }
