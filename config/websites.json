@@ -121,6 +121,78 @@
       ]
     },
     {
+      "id": "anquest-media",
+      "name": "Anquest Media",
+      "baseUrl": "https://anquestmedia.com",
+      "enabled": true,
+      "forms": [
+        {
+          "id": "popup-form",
+          "name": "Popup Form",
+          "url": "https://anquestmedia.com/",
+          "type": "popup"
+        },
+        {
+          "id": "contact",
+          "name": "Contact",
+          "url": "https://anquestmedia.com/contact"
+        },
+        {
+          "id": "request-a-quote",
+          "name": "Request a Quote",
+          "url": "https://anquestmedia.com/request-a-quote"
+        }
+      ]
+    },
+    {
+      "id": "anquest-plus",
+      "name": "Anquest Plus",
+      "baseUrl": "https://anquestplus.com",
+      "enabled": true,
+      "forms": [
+        {
+          "id": "popup-form",
+          "name": "Popup Form",
+          "url": "https://anquestplus.com/",
+          "type": "popup"
+        },
+        {
+          "id": "contact",
+          "name": "Contact",
+          "url": "https://anquestplus.com/contact"
+        },
+        {
+          "id": "request-quote",
+          "name": "Request Quote",
+          "url": "https://anquestplus.com/request-quote"
+        }
+      ]
+    },
+    {
+      "id": "anquest-in",
+      "name": "Anquest",
+      "baseUrl": "https://anquest.in",
+      "enabled": true,
+      "forms": [
+        {
+          "id": "popup-form",
+          "name": "Popup Form",
+          "url": "https://anquest.in/",
+          "type": "popup"
+        },
+        {
+          "id": "contact",
+          "name": "Contact",
+          "url": "https://anquest.in/contact"
+        },
+        {
+          "id": "request-quote",
+          "name": "Request Quote",
+          "url": "https://anquest.in/request-quote"
+        }
+      ]
+    },
+    {
       "id": "maxpine-technology",
       "name": "Maxpine Technology",
       "baseUrl": "https://maxpinetechnology.com",
