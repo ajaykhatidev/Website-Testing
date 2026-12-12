@@ -9,7 +9,7 @@ dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
 
 const PORT = Number(process.env.PORT) || 3000;
 const RUN_TOKEN = process.env.RUN_TOKEN || '';
-const DAILY_RUN_IST = process.env.DAILY_RUN_IST || '09:00';
+const DAILY_RUN_IST = process.env.DAILY_RUN_IST || '';
 const SELF_PING_URL = (process.env.SELF_PING_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
 const SELF_PING_INTERVAL_MS = Number(process.env.SELF_PING_INTERVAL_MS) || 10 * 60 * 1000;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
@@ -39,7 +39,7 @@ function getIstDateAndTime() {
 let state = {
   isRunning: false,
   triggerMode: GITHUB_TOKEN ? 'github_actions' : 'local_playwright',
-  dailyScheduleIst: DAILY_RUN_IST,
+  dailyScheduleIst: DAILY_RUN_IST || 'Paused',
   lastStartedAt: null,
   lastFinishedAt: null,
   lastExitCode: null,
@@ -168,7 +168,7 @@ const server = http.createServer((req, res) => {
 <head><meta charset="UTF-8"><title>Website Form Testing Runner</title></head>
 <body style="font-family:sans-serif;max-width:700px;margin:40px auto;padding:0 16px;line-height:1.6;">
   <h2>Website Form Testing Automation</h2>
-  <p>Trigger Mode: <strong>${state.triggerMode}</strong> | Daily IST Schedule: <strong>${DAILY_RUN_IST}</strong></p>
+  <p>Trigger Mode: <strong>${state.triggerMode}</strong> | Daily IST Schedule: <strong>${DAILY_RUN_IST || 'Paused'}</strong></p>
   <p>Status: <strong>${state.isRunning ? 'Running...' : 'Idle'}</strong></p>
   <p>Last Started: ${state.lastStartedAt || 'Never'}</p>
   <p>Last Finished: ${state.lastFinishedAt || 'Never'}</p>

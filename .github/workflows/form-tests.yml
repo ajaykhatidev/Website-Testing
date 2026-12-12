@@ -1,9 +1,10 @@
 name: Automated Website Form Testing
 
 on:
-  schedule:
-    # Runs daily at 09:00 AM IST (03:30 UTC)
-    - cron: '30 3 * * *'
+  # Paused for now — uncomment schedule below when you want daily auto-runs again
+  # schedule:
+  #   # Runs daily at 09:00 AM IST (03:30 UTC)
+  #   - cron: '30 3 * * *'
   workflow_dispatch:
     inputs:
       website:
